@@ -1,0 +1,30 @@
+# The panel's pictures in full size: push a branch art/..., take the artifacts, then tools/design/assets.py
+name: art
+permissions:
+  contents: read
+on:
+  push:
+    branches: ['art/**']
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mode: dark, spp: 80, box: '' }
+          - { mode: lit, spp: 80, box: '' }
+          - { mode: grey, spp: 160, box: '60 520 980 840' }
+          - { mode: black, spp: 160, box: '60 520 980 840' }
+          - { mode: albedo, spp: 32, box: '60 520 980 840' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 >/dev/null
+          pip install -q bpy==5.3.1 opencv-python-headless pillow numpy
+      - run: MODE=${{ matrix.mode }} python tools/design/scene.py $PWD/${{ matrix.mode }}.exr ${{ matrix.spp }} 200 ${{ matrix.box }}
+      - uses: actions/upload-artifact@v4
+        with: { name: 'art-${{ matrix.mode }}', path: '${{ matrix.mode }}.exr', if-no-files-found: error, retention-days: 5 }

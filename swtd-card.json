@@ -1,0 +1,13 @@
+{
+  "swtdCard": 1,
+  "plugin": "PETER MAIER",
+  "shelf": "INSTR",
+  "kind": "wind",
+  "tile": { "code": "PTR", "name": "PETER MAIER", "body": "#2a0a10", "accent": "#25d9c4" },
+  "pitch": "mpe",
+  "tip": {
+    "roles": ["lead"],
+    "genres": ["weird"],
+    "text": "PETER MAIER is a baritone pan flute. Turn GLISS up and play a wide leap, legato: he runs over every pipe on the way."
+  }
+}
