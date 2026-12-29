@@ -102,7 +102,8 @@ void PeterMaierProcessor::handle(const juce::MidiMessage &m)
     else if (m.isAllNotesOff() || m.isAllSoundOff()) silence();
     else if (m.isController()) { const float x = (float)m.getControllerValue() / 127.f; switch (m.getControllerNumber()) {
         case 1: wheel = x; break; case 2: cc2 = .05f + 1.05f * x; break; case 11: cc11 = x; break;
-        case 64: pedal = x >= .5f; if (!pedal) for (int n = 0; n < 128; n++) if (waits[n]) { waits[n] = false; if (!isDown[n]) stop(n); } break; default: break; } }
+        case 121:   /* all controllers back: the pedal is up */
+        case 64: pedal = m.getControllerNumber() == 64 && x >= .5f; if (!pedal) for (int n = 0; n < 128; n++) if (waits[n]) { waits[n] = false; if (!isDown[n]) stop(n); } break; default: break; } }
 }
 void PeterMaierProcessor::render(float *l, float *r, int n)
 {
