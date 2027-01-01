@@ -4,6 +4,7 @@
 #include "../src/TipsText.h"
 #include "../src/Keys.h"
 #include <juce_audio_formats/juce_audio_formats.h>
+#include "tools/breath_test.h"      /* (common/tools) */
 #include <iostream>
 int main(int argc, char **argv)
 {
@@ -51,6 +52,10 @@ int main(int argc, char **argv)
     }
     /* the panel, at rest and while it is played */
     welcome::firstRun("PETER MAIER", false); welcome::seen("PETER MAIER");
+    if (argc < 3) { swtd::breathTest(p, ok, 57, [&] { plain(); set(GLISS, 0); });
+        /* a pipe under the mouse needs no controller */
+        plain(); p.blower.set(2); run(.5, one({ juce::MidiMessage::controllerEvent(1, 2, 0) })); p.touch(5); const float pk = run(.8, {}); ok(pk > .02f, "a pipe under the mouse sounds with the breath at zero, " + juce::String(pk, 3)); p.touch(-1); run(1.5, {}); { const float next = run(.3, one({ on(57, .9f) })); ok(next < .01f, "and the next key is silent again, " + juce::String(next, 4)); }; run(1, one({ off(57) })); p.blower.set(swtd::Breath::AUTO); run(.3, one({ juce::MidiMessage::controllerEvent(1, 2, 127) })); }
+    p.setCurrentProgram(0);
     const juce::File dir = juce::File::getCurrentWorkingDirectory().getChildFile(argc > 1 ? argv[1] : "shots"); dir.createDirectory();
     std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditor()); auto *e = dynamic_cast<PeterMaierEditor *>(ed.get()); auto &pn = e->panel; pn.unseen = true;
     ok(e->getWidth() <= 1500, "the first window is no larger than 100 %");
@@ -65,6 +70,7 @@ int main(int argc, char **argv)
     { int hits = 0; for (auto *c : pn.controls) { const auto m = c->getBounds().getCentre(); for (auto d : { juce::Point<int>(0, 0), { 72, 0 }, { -72, 0 }, { 0, 72 }, { 0, -72 } }) hits += pn.getComponentAt(m + d) == c; hits += pn.getComponentAt(m.translated(0, 80)) != c; } for (auto *c : pn.beads) hits += pn.getComponentAt(c->getBounds().getCentre()) == c; int pipes = 0; for (int i = 0; i < PIPES; i++) pipes += pn.window.who({ (int)MOUTH_X[i], (int)MOUTH_Y[i] - 4 }) == i;
       ok(hits == 11 * 6 + 3 && pipes == PIPES && pn.window.who({ 700, 360 }) == -1 && pn.getComponentAt(1272, 664) == &pn.window && pn.getComponentAt(316, 37) == &pn.help && pn.getComponentAt(354, 37) == &pn.kofi && pn.getComponentAt(1306, 37) == &pn, "every part is under the mouse where it is seen (" + juce::String(hits) + ", pipes " + juce::String(pipes) + ")"); }
     { for (int z = 0; z < 3; z++) { e->zoom.zoomTo(z); e->sharp(); shot("zoom" + juce::String(z), 1500, 3); ok(e->zoom.zoomedSection() == z && pn.px > 1.5, "section " + juce::String(z) + " comes near, sharp: " + juce::String(pn.px, 2)); } e->zoom.zoomTo(-1); e->sharp(); }
+    e->setSize(1500, 960); e->sharp(); swtd::breathWindow(*e, pn, pn.blows, p, ok, [&] { pn.tick(.033f); }, dir);
     welcome::stateFile("PETER MAIER").replaceWithText("new"); { std::unique_ptr<juce::AudioProcessorEditor> x(p.createEditor()); auto *w = dynamic_cast<PeterMaierEditor *>(x.get()); w->setSize(1500, 960); w->sharp(); w->panel.tick(.03f); ok(w->welcomeCard() != nullptr, "the welcome card shows once"); const auto im = w->createComponentSnapshot(w->getLocalBounds()); juce::File f(dir.getChildFile("welcome.png")); f.deleteFile(); juce::FileOutputStream o(f); juce::PNGImageFormat().writeImageToStream(im, o); } welcome::seen("PETER MAIER");
     { const juce::Point<float> m { MOUTH_X[4], MOUTH_Y[4] }; pn.window.mouseDown(juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), m, juce::ModifierKeys::leftButtonModifier, 1, 0, 0, 0, 0, &pn.window, &pn.window, juce::Time::getCurrentTime(), m, juce::Time::getCurrentTime(), 1, false)); run(.5, {}); const bool blown = p.sounding() != 0; ed.reset(); run(.5, {}); ok(blown && p.sounding() == 0, "the window closes while the mouse blows a pipe: it stops"); }
     { double worst = 0; for (int i = 0; i < 6; i++) { std::unique_ptr<juce::AudioProcessorEditor> x(p.createEditor()); const double a = juce::Time::getMillisecondCounterHiRes(); x.reset(); worst = juce::jmax(worst, juce::Time::getMillisecondCounterHiRes() - a); } ok(worst < 400, "closing takes " + juce::String(worst, 1) + " ms at most"); }

@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+- BREATH: choose what blows the pipes. Aftertouch, mod wheel, breath controller (CC 2), expression (CC 11), or Learn any other CC <!-- no-announce -->
+- It drives the player himself: softer is darker, harder is brighter, and a CC at zero is silence. AUTO plays like before <!-- no-announce -->
 
 ## 1.1
 - Fix: when a DAW resets all controllers (CC 121) the sustain pedal is up again, no note stays held. <!-- no-announce -->

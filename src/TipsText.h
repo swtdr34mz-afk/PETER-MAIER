@@ -21,4 +21,5 @@ static const swtd::TipText kTips[] = {
     { "VOLUME", u8"What goes out. It is not part of a sound." },
     { "THE DISPLAY", u8"The sound. Click for the list, the arrows step through it." },
     { "SAVE", u8"Type a name, press Enter: the sound is yours and stays through every update." },
+    { "BREATH", u8"What blows the pipes. AUTO: how hard you play, with aftertouch, CC 2 and CC 11 on top. Or choose one: aftertouch, mod wheel, CC 2, CC 11, or Learn any other. Then it alone shapes tone and loudness, and a CC at zero is silence." },
 };
