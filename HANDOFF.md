@@ -23,3 +23,7 @@
 ## Tests
 - `cmake -B build -G Ninja -DPM_TOOLS=ON -DPM_FORMATS=VST3`, target `pm_test`: `xvfb-run -a .../pm_test DIR` (all), `DIR panel` (pictures only), `DIR wav FILE` (listening example without and with GLISS). `paint_bench` for the drawing time.
 - `tools/build.sh`, `scales_test.py`, `look.py`: the engine alone.
+
+## BREATH (January 2027)
+- What blows: AUTO (as before, same sound), aftertouch, or one CC alone from silence to full, with Learn. Shared code: `common/SwtdBreath.h`, test `common/tools/breath_test.h`. Kept with the project (property `breath`), not a parameter, not part of a sound.
+- The switch stands where a sixth knob of the lower row would be. A pipe under the mouse sounds without a controller (`byHand`). With a chosen CC the breath does not run out by itself (`ebb`).

@@ -230,7 +230,13 @@ void Mist::paint(juce::Graphics &g)
         g.setOpacity(a); const auto &im = pic[p.kind]; const float s = p.size / (float)im.getWidth(), h = .5f * (float)im.getWidth(); g.drawImageTransformed(im, juce::AffineTransform::translation(-h, -h).scaled(s).rotated(p.turn).translated(p.x, p.y)); }
 }
 
-Panel::Panel(PeterMaierProcessor &p) : proc(p), window(*this)
+Breath::Breath(Panel &p) : swtd::BreathKey(p.proc.blower, "WHAT BLOWS THE PIPES"), panel(p) {}
+void Breath::draw(juce::Graphics &g, const juce::String &says, float level, bool over)
+{
+    const float x = (float)getWidth() * .5f; g.setColour(WOOL.withAlpha(over ? 1.f : .96f)); panel.write(g, "BREATH", { x, 14 }, 21, .05f);
+    panel.hotText(g, says, juce::Rectangle<float>((float)getWidth() - 8, 40).withCentre({ x, 104.f }), 25, .05f, 1); if (level >= 0) thread(g, { x - 52, 104.f + 24, 104, 2.4f }, level, WOOL.withAlpha(.20f), GLOW, INK);
+}
+Panel::Panel(PeterMaierProcessor &p) : proc(p), window(*this), blows(*this)
 {
     setSize(W, H); setOpaque(true);
     { const auto m = pics::data("BarlowCondensedBold_ttf"); face = juce::Typeface::createSystemTypefaceFor(m.getData(), m.getSize()); }
@@ -238,6 +244,7 @@ Panel::Panel(PeterMaierProcessor &p) : proc(p), window(*this)
     auto bead = [&](int pr, juce::Rectangle<int> r) { addAndMakeVisible(beads.add(new Bead(*this, pr, r))); }; bead(SCALE, { 820, 20, 84, 34 }); bead(BLACK, { 920, 20, 128, 34 }); bead(MPE, { 1056, 20, 68, 34 });
     for (int i = 0; i < 11; i++) { auto *c = controls.add(new Control(*this, i, i)); c->setBounds((int)KNOB_X[i] - Control::SIDE / 2, (int)KNOB_Y[i] - Control::SIDE / 2, Control::SIDE, Control::SIDE); addAndMakeVisible(c); }
     help.withZoom().withManual(kManual, "PETER MAIER"); help.setBounds(301, 22, 30, 30); addAndMakeVisible(help); kofi.setBounds(339, 22, 30, 30); addAndMakeVisible(kofi);
+    blows.setBounds((int)KNOB_X[10] + 166 - 64, 672, 128, 150); addAndMakeVisible(blows);
     mist.setBounds(0, 0, W, 330); addAndMakeVisible(mist);
     entry.setBounds(NAME.reduced(2, 4)); entry.setFont(font(21)); entry.setJustification(juce::Justification::centred); entry.setInputRestrictions(24); entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", GLOW.withAlpha(0.4f));
     entry.setColour(juce::TextEditor::backgroundColourId, Colour(0xff061312)); entry.setColour(juce::TextEditor::outlineColourId, GLOW.withAlpha(0.5f)); entry.setColour(juce::TextEditor::focusedOutlineColourId, GLOW); entry.setColour(juce::TextEditor::textColourId, INK); entry.setColour(juce::TextEditor::highlightColourId, GLOW.withAlpha(0.35f)); entry.setColour(juce::TextEditor::highlightedTextColourId, juce::Colours::white);
@@ -346,7 +353,7 @@ void Cup::paint(juce::Graphics &g)
 void Panel::tick(float dt)
 {
     if (const int b = proc.beat(); b != beatSeen) { beatSeen = b; quiet = 0; } else quiet += dt;      /* the host stopped asking for sound in the middle of a tone: nobody plays */
-    window.step(dt); if (isShowing() || unseen) { const int f = quiet < .6f ? proc.fingered() : -1; mist.step(dt, f < 0 ? 0.0f : proc.breath(), f < 0 ? -1 : pipeOf(f)); }
+    window.step(dt); blows.tick(); if (isShowing() || unseen) { const int f = quiet < .6f ? proc.fingered() : -1; mist.step(dt, f < 0 ? 0.0f : proc.breath(), f < 0 ? -1 : pipeOf(f)); }
     for (auto *c : controls) { auto *p = proc.param(c->param); if (std::abs(p->getValue() - c->drawn) > 1e-5f) { c->repaint(); if (c->param == shown) repaint(DISPLAY); } else if (proc.midiLearn.isLearning(p->getParameterIndex())) c->repaint(); }
     if (note.isNotEmpty() && juce::Time::getMillisecondCounterHiRes() > noteEnd) { note = {}; repaint(DISPLAY); }
     if (seen != soundName()) { seen = soundName(); repaint(DISPLAY); }
@@ -366,6 +373,7 @@ PeterMaierEditor::PeterMaierEditor(PeterMaierProcessor &p) : AudioProcessorEdito
         swtd::Found f; if (auto *k = dynamic_cast<pm_ui::Control *>(&c)) { f.param = proc.param(k->param); f.label = DEF[k->param].name; }
         else if (auto *b = dynamic_cast<pm_ui::Bead *>(&c)) f.label = DEF[b->param].name;
         else if (&c == &panel.window) f.label = Siku::onDisc(at) != Siku::NOWHERE ? "THE SUN" : "THE PIPES";
+        else if (&c == &panel.blows) f.label = "BREATH";
         else if (&c == &panel) f.label = panel.at(at);
         return f; });
     values = std::make_unique<swtd::ValueEntry>(this, *tips);

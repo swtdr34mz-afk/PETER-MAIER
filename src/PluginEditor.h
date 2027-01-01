@@ -83,6 +83,14 @@ private:
     struct Puff { float x, y, vx, vy, t, life, size, turn, spin, a; int kind; }; std::vector<Puff> all; juce::Image pic[4]; float due = 0; juce::Random r { 7 };
     static juce::Rectangle<int> box(const Puff &);
 };
+class Breath : public swtd::BreathKey      /* what blows the pipes: its name where a sixth stone would stand, and a thread of light as long as the breath that comes in */
+{
+public:
+    explicit Breath(Panel &);
+private:
+    void draw(juce::Graphics &, const juce::String &says, float level, bool over) override;
+    Panel &panel;
+};
 class Help : public swtd::HelpButton { public: using swtd::HelpButton::HelpButton; void paint(juce::Graphics &) override; };
 class Cup : public swtd::KofiButton { public: void paint(juce::Graphics &) override; };
 class Panel : public juce::Component, private juce::Timer
@@ -108,6 +116,7 @@ public:
     Siku window; Mist mist;
     float quiet = 0;                                                    /* seconds since the host last asked for sound */
     bool unseen = false;                                                /* (tests: the breath rises without a window) */
+    Breath blows;
     Cup kofi; Help help { "peter-maier" };
     juce::Image back; pics::Rgb dark, lit, stones; double px = 0; int knobSize = 0; juce::Typeface::Ptr face;
 private:

@@ -44,8 +44,10 @@ void PeterMaierProcessor::prepareToPlay(double sr, int block)
 void PeterMaierProcessor::controls()
 {
     auto g = [](float &a, float b) { a += (b - a) * .10f; };
-    const float target = juce::jlimit(0.f, 1.f, cc2 * cc11); g(exprNow, target);
-    tellScale(); { auto *q = &solo; auto &s = q->s; g(s.air, value(AIR)); g(s.life, value(LIFE)); g(s.vib, value(VIB)); g(q->wheel, wheel); g(s.vibHz, value(RATE)); g(s.wood, value(WOOD)); g(s.reed, value(EDGE)); g(s.warm, value(WARM)); g(s.room, value(ROOM)); g(s.size, value(SIZE)); q->expr = exprNow; q->pushKey = press1; q->mpe = value(MPE) > .5f; }
+    if (soloNote >= 0) byHand = false;      /* (a pipe under the mouse: no controller is needed for that) */
+    blower.step(); const float turned = blower.wheel() ? 0.f : wheel;      /* (the mod wheel blows: it does nothing else then) */
+    g(exprNow, blower.chosen() ? 1.f : juce::jlimit(0.f, 1.f, cc2 * cc11));
+    tellScale(); { auto *q = &solo; auto &s = q->s; g(s.air, value(AIR)); g(s.life, value(LIFE)); g(s.vib, value(VIB)); g(q->wheel, turned); g(s.vibHz, value(RATE)); g(s.wood, value(WOOD)); g(s.reed, value(EDGE)); g(s.warm, value(WARM)); g(s.room, value(ROOM)); g(s.size, value(SIZE)); q->expr = exprNow; q->blown = byHand ? -1 : blower.blown(); q->hush = swtd::Breath::fade(q->blown); q->touchOnly = blower.touch() && !byHand; q->pushKey = press1; q->mpe = value(MPE) > .5f; }
 }
 /* which neighbours a finger may brush: the tones of the scale; without one the player goes by what was just played */
 void PeterMaierProcessor::tellScale()
@@ -58,7 +60,7 @@ void PeterMaierProcessor::hand()
 {
     const int f = finger.load(); if (f == fingerNow) return; fingerNow = f; if (soloNote >= 0) return;
     if (f < 0) { hush(); return; }
-    const bool bound = sounds >= 0; const int key = pipeTone(juce::jlimit(0, PIPES - 1, f)) + (value(SCALE) > .5f ? scales::pipe(juce::roundToInt(value(KIND)), juce::roundToInt(value(ROOT))) : 0); solo.pipe = key - pipeTone(juce::jlimit(0, PIPES - 1, f)); nway = iway = 0; juce::ignoreUnused(bound); sounds = key; solo.noteOn(key, .74f, 0, 1);
+    const bool bound = sounds >= 0; const int key = pipeTone(juce::jlimit(0, PIPES - 1, f)) + (value(SCALE) > .5f ? scales::pipe(juce::roundToInt(value(KIND)), juce::roundToInt(value(ROOT))) : 0); solo.pipe = key - pipeTone(juce::jlimit(0, PIPES - 1, f)); nway = iway = 0; juce::ignoreUnused(bound); sounds = key; byHand = true; if (blower.chosen()) controls(); solo.noteOn(key, .74f, 0, 1);
 }
 void PeterMaierProcessor::hush() { nway = iway = 0; if (sounds >= 0) solo.noteOff(sounds); sounds = -1; }
 /* the way to a tone. Bound and with GLISS up: over every pipe in between (with SCALE on over the tones of the scale), quick at first and slower towards the end, as a head comes to rest */
@@ -82,7 +84,7 @@ void PeterMaierProcessor::play(int n, float v, int ch)
 {
     if (tuning.skips(n)) return;
     const bool on = value(SCALE) > .5f; const int root = juce::roundToInt(value(ROOT)); const auto t = scales::map(n, on ? (value(BLACK) > .5f ? scales::BLACK : scales::WHITE) : scales::OFF, juce::roundToInt(value(KIND)), root); tone[n] = t; if (!t.on) return;
-    solo.pipe = on ? scales::pipe(juce::roundToInt(value(KIND)), root) : 0; const bool bound = soloNote >= 0; press(n, v, ch); soloNote = n; go(t.key, v, ch, bound);
+    solo.pipe = on ? scales::pipe(juce::roundToInt(value(KIND)), root) : 0; const bool bound = soloNote >= 0; press(n, v, ch); soloNote = n; if (byHand && blower.chosen()) controls(); go(t.key, v, ch, bound);
 }
 void PeterMaierProcessor::stop(int n)
 {
@@ -127,7 +129,7 @@ void PeterMaierProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::Midi
         if (buf.getNumChannels() >= 2) { buf.copyFrom(0, from, L.data(), c); buf.copyFrom(1, from, R.data(), c); } else if (buf.getNumChannels() == 1) for (int i = 0; i < c; i++) buf.setSample(0, from + i, .5f * (L[(size_t)i] + R[(size_t)i]));
         from += c; } };
     tuning.update(); hand(); int pos = 0;
-    for (const auto meta : midi) { const int at = juce::jlimit(0, n, meta.samplePosition); if (at > pos) { out(pos, at); pos = at; } if (meta.numBytes > 3) continue; /* (SysEx: nothing here, and copying it would need memory) */ const auto m = meta.getMessage(); if (!midiLearn.handle(m, *this, value(MPE) > .5f && m.getChannel() > 1)) handle(m); }
+    for (const auto meta : midi) { const int at = juce::jlimit(0, n, meta.samplePosition); if (at > pos) { out(pos, at); pos = at; } if (meta.numBytes > 3) continue; /* (SysEx: nothing here, and copying it would need memory) */ const auto m = meta.getMessage(); const bool blew = blower.take(m); if (!midiLearn.handle(m, *this, value(MPE) > .5f && m.getChannel() > 1) && !blew) handle(m); }
     if (pos < n) out(pos, n);
     for (int ch = 2; ch < buf.getNumChannels(); ch++) buf.clear(ch, 0, n);
     float e = 0, tremble = 0; uint32_t t = 0, newest = 0; int f = -1;
@@ -142,12 +144,12 @@ void PeterMaierProcessor::setCurrentProgram(int i)
 }
 void PeterMaierProcessor::getStateInformation(juce::MemoryBlock &dest)
 {
-    auto st = apvts.copyState(); st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr); st.setProperty("user", userName(), nullptr); midiLearn.save(st, *this);
+    auto st = apvts.copyState(); st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr); st.setProperty("user", userName(), nullptr); blower.save(st); midiLearn.save(st, *this);
     if (auto x = st.createXml()) copyXmlToBinary(*x, dest);
 }
 void PeterMaierProcessor::setStateInformation(const void *data, int size)
 {
-    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); midiLearn.load(t, *this);
+    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); blower.load(t); midiLearn.load(t, *this);
         apvts.replaceState(t); }
 }
 juce::AudioProcessorEditor *PeterMaierProcessor::createEditor() { return new PeterMaierEditor(*this); }

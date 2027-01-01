@@ -6,6 +6,7 @@
 #include "panflute.h"
 #include "scales.h"
 #include "SwtdMidiLearn.h"
+#include "SwtdBreath.h"
 #include "SwtdTuning.h"
 
 namespace pmp {
@@ -78,6 +79,7 @@ public:
     void setUserName(const juce::String &n) { const juce::ScopedLock l(nameLock); user = n; }
     double uiScale = 0.0;
     std::atomic<int> program { 0 };
+    swtd::Breath blower;      /* what blows: velocity and everything on top, or one chosen controller */
     juce::AudioProcessorValueTreeState apvts;
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
@@ -91,7 +93,7 @@ private:
     pm::alive::Players solo; swtd::Tuning tuning; std::atomic<int> finger { -1 }; int fingerNow = -1; scales::Tone tone[128] {}; std::atomic<uint32_t> tones { 0 };
     struct Down { int note = 0; float vel = 0; int ch = 1; };
     Down held[32]; int nheld = 0; bool pedal = false, waits[128] {}, isDown[128] {}; int soloNote = -1;
-    float cc2 = 1, cc11 = 1, wheel = 0, press1 = 0, vol = 1, exprNow = 1, ease = 1; int untilControls = 0;
+    float cc2 = 1, cc11 = 1, wheel = 0, press1 = 0, vol = 1, exprNow = 1, ease = 1; int untilControls = 0; bool byHand = false;
     juce::RangedAudioParameter *params[pmp::NPARAM] {}; std::atomic<float> *raw[pmp::NPARAM] {};
     std::atomic<float> breathShown { 0 }, vibShown { 0 }; std::atomic<int> blocks { 0 }, fingers { -1 };
     juce::CriticalSection nameLock; juce::String user; std::vector<float> L, R;
