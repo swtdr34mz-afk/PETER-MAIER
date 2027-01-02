@@ -2,6 +2,7 @@
  * Copyright (C) 2026 swtdr34mz (PETER MAIER) */
 /* The rendered pictures of the instrument, brought to the window's exact pixel size (area average, so nothing flickers or saws). */
 #pragma once
+#include "../common/SwtdPicture.h"
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <thread>
 #include "BinaryData.h"
@@ -52,7 +53,13 @@ inline juce::Image image(const Rgb &a)
 }
 /* The picture as the system's own kind of image. Under Windows a software image is copied to the graphics card again every
  * time it is drawn; this one stays there. Only for pictures whose pixels are finished. */
-inline juce::Image finished(const juce::Image &im) { const auto n = juce::NativeImageType().convert(im); return n.getPixelData() == im.getPixelData() ? im.createCopy() : n; }
+/* (the window is drawn in software on Windows: what it shows lies in main memory there, see swtd::SoftWindow) */
+#if JUCE_WINDOWS
+using Kept = juce::SoftwareImageType;
+#else
+using Kept = juce::NativeImageType;
+#endif
+inline juce::Image finished(const juce::Image &im) { const auto n = Kept().convert(im); return n.getPixelData() == im.getPixelData() ? im.createCopy() : n; }
 /* jobs side by side; all are done when it returns */
 template <class F> void each(int n, F f)
 {

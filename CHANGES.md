@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Windows: the window needs less processor while knobs move <!-- no-announce -->
 
 ## 1.3
 - Fixed: opening the manual behind the ? could take the DAW down <!-- no-announce -->
