@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Fixed: opening the manual behind the ? could take the DAW down <!-- no-announce -->
 
 ## 1.2
 - BREATH: choose what blows the pipes. Aftertouch, mod wheel, breath controller (CC 2), expression (CC 11), or Learn any other CC <!-- no-announce -->
