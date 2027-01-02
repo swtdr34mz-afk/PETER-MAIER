@@ -90,7 +90,9 @@ private:
     void go(int key, float vel, int ch, bool bound); void nextPipe(); void hush(); struct Way { int key; float vel; } way[40]; int nway = 0, iway = 0, wayCh = 1; double wayLeft = 0, wayStep = 0; int sounds = -1;
     void silence(); void hand(); void controls(); void render(float *, float *, int);
     void tellScale();
+public:
     pm::alive::Players solo; swtd::Tuning tuning; std::atomic<int> finger { -1 }; int fingerNow = -1; scales::Tone tone[128] {}; std::atomic<uint32_t> tones { 0 };
+private:
     struct Down { int note = 0; float vel = 0; int ch = 1; };
     Down held[32]; int nheld = 0; bool pedal = false, waits[128] {}, isDown[128] {}; int soloNote = -1;
     float cc2 = 1, cc11 = 1, wheel = 0, press1 = 0, vol = 1, exprNow = 1, ease = 1; int untilControls = 0; bool byHand = false;

@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Tuning: click ? and pick the concert pitch, 432 Hz for example, or type any from 400 to 480 Hz. Saved with your project <!-- no-announce -->
 
 ## 1.4
 - Windows: the window needs less processor while knobs move <!-- no-announce -->
