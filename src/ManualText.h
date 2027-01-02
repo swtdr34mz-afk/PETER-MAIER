@@ -18,6 +18,7 @@ static const swtd::ManLine kManual[] = {
     { 'H', "MPE keyboards", "" },
     { 'P', "Switch MPE on and set the keyboard's bend range to 48. Your bends stay free, only the note you land on belongs to the scale.", "" },
     { 'H', "Another tuning", "" },
+    { 'R', "TUNING (A4)", "440 Hz is the standard. Click ? and then Tuning for 432 Hz or any other concert pitch from 400 to 480 Hz. It's saved with your project. While M1CR0 or another MTS-ESP master runs, the master sets the tuning." },
     { 'P', "PETER MAIER follows M1CR0 and every other MTS-ESP master.", "" },
     { 0, nullptr, nullptr },   /* the end: without it the manual reads on behind the list */
 };

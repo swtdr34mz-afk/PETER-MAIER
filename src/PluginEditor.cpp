@@ -243,7 +243,7 @@ Panel::Panel(PeterMaierProcessor &p) : proc(p), window(*this), blows(*this)
     window.setBounds(0, 0, W, 870); addAndMakeVisible(window);
     auto bead = [&](int pr, juce::Rectangle<int> r) { addAndMakeVisible(beads.add(new Bead(*this, pr, r))); }; bead(SCALE, { 820, 20, 84, 34 }); bead(BLACK, { 920, 20, 128, 34 }); bead(MPE, { 1056, 20, 68, 34 });
     for (int i = 0; i < 11; i++) { auto *c = controls.add(new Control(*this, i, i)); c->setBounds((int)KNOB_X[i] - Control::SIDE / 2, (int)KNOB_Y[i] - Control::SIDE / 2, Control::SIDE, Control::SIDE); addAndMakeVisible(c); }
-    help.withZoom().withManual(kManual, "PETER MAIER"); help.setBounds(301, 22, 30, 30); addAndMakeVisible(help); kofi.setBounds(339, 22, 30, 30); addAndMakeVisible(kofi);
+    help.withTuning(proc.tuning).withZoom().withManual(kManual, "PETER MAIER"); help.setBounds(301, 22, 30, 30); addAndMakeVisible(help); kofi.setBounds(339, 22, 30, 30); addAndMakeVisible(kofi);
     blows.setBounds((int)KNOB_X[10] + 166 - 64, 672, 128, 150); addAndMakeVisible(blows);
     mist.setBounds(0, 0, W, 330); addAndMakeVisible(mist);
     entry.setBounds(NAME.reduced(2, 4)); entry.setFont(font(21)); entry.setJustification(juce::Justification::centred); entry.setInputRestrictions(24); entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", GLOW.withAlpha(0.4f));
