@@ -3,6 +3,7 @@
 /* A siku on Andean cloth: two rows of cane, a woven strap, silver discs round turquoise, a sun disc with the scale.
  * Everything is one rendered picture (tools/design/scene.py); light from inside shows which pipe sounds and what is set, and the breath rises from it. */
 #pragma once
+#include "../common/SwtdPicture.h"
 #include "PluginProcessor.h"
 #include "Pictures.h"
 #include "SwtdKofi.h"
@@ -142,5 +143,6 @@ private:
     std::unique_ptr<swtd::Tips> tips; std::unique_ptr<swtd::ValueEntry> values; std::unique_ptr<welcome::Card> card; double nearBefore = 0;
     double wanted() const;
     PeterMaierProcessor &proc; bool ready = false;
+    swtd::SoftWindow softWindow { *this };      /* Windows: drawn in software (SwtdPicture.h) */
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PeterMaierEditor)
 };
